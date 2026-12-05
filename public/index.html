@@ -1,0 +1,66 @@
+<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEXUS · Live Ops Command Center</title>
+<link rel="stylesheet" href="/css/style.css">
+<script>window.NX={paused:false,sens:2.5,fc:[]}</script>
+<script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}</script>
+<script defer src="/vendor/alpine/cdn.min.js"></script>
+</head>
+<body x-data="{theme:'dark',paused:false,sens:2.5,tab:'orders'}" x-effect="document.documentElement.dataset.theme=theme;NX.paused=paused;NX.sens=+sens">
+<header>
+  <div class="brand">
+    <svg id="logo" viewBox="0 0 40 40" width="32" height="32"><path d="M6 32V8l28 24V8" fill="none" stroke="#5eead4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h1>NEXUS</h1><span id="conn" class="dot" title="Socket.IO connection"></span><small><span id="presence">1</span> online</small>
+  </div>
+  <nav>
+    <small id="ai">TensorFlow.js loading…</small>
+    <label>Anomaly sensitivity <input type="range" min="1.5" max="4" step=".1" x-model="sens"> <b x-text="(+sens).toFixed(1)+'σ'"></b></label>
+    <button @click="paused=!paused" x-text="paused?'Resume stream':'Pause stream'"></button>
+    <button id="spike" title="Shortcut: S">Simulate spike</button>
+    <button id="export">Export CSV</button>
+    <button @click="theme=theme==='dark'?'light':'dark'" x-text="theme==='dark'?'Light':'Dark'"></button>
+  </nav>
+</header>
+<main>
+  <section id="kpis" class="kpis"></section>
+  <section class="card"><h2>Order flow <small>Three.js</small></h2><div id="globe"></div></section>
+  <section class="card wide"><h2>Revenue per second + AI forecast <small>Chart.js · TensorFlow.js</small></h2><div class="chart"><canvas id="line"></canvas></div></section>
+  <section class="card"><h2>Revenue by category <small>D3.js</small></h2><div id="tree"></div></section>
+  <section class="card"><h2>Revenue by region <small>Chart.js</small></h2><div class="chart"><canvas id="donut"></canvas></div></section>
+  <aside id="side"></aside>
+  <section class="card wide">
+    <div class="tabs"><button :class="{on:tab=='orders'}" @click="tab='orders'">Orders</button><button :class="{on:tab=='add'}" @click="tab='add'">New order</button><small>HTMX + Alpine.js</small></div>
+    <div x-show="tab=='orders'">
+      <form id="f" hx-get="/partials/orders" hx-target="#rows" hx-trigger="input changed delay:300ms, change">
+        <input name="q" placeholder="Search customer, city, category" autocomplete="off">
+        <select name="region"><option value="">All regions</option><option>Americas</option><option>Europe</option><option>Africa</option><option>Middle East</option><option>Asia</option><option>Oceania</option></select>
+      </form>
+      <table><tbody id="rows" hx-get="/partials/orders" hx-include="#f" hx-trigger="load, every 3s"></tbody></table>
+    </div>
+    <form x-show="tab=='add'" x-cloak hx-post="/partials/orders" hx-target="#rows" @htmx:after-request="tab='orders';$el.reset()">
+      <input name="customer" placeholder="Customer" required maxlength="20">
+      <input name="amount" type="number" min="1" max="5000" placeholder="Amount ($)" required>
+      <select name="city"><option>New York</option><option>London</option><option>Mumbai</option><option>Tokyo</option><option>Sydney</option><option>Lagos</option></select>
+      <button>Add order</button>
+    </form>
+  </section>
+  <section class="card"><h2>AI alerts <small>HTMX</small></h2>
+    <ul id="alerts" hx-get="/partials/alerts" hx-trigger="load, every 4s, refresh"></ul>
+    <button hx-post="/partials/alerts/clear" hx-target="#alerts">Clear alerts</button>
+    <h2 style="margin-top:16px">Top customers</h2><ol hx-get="/partials/leaders" hx-trigger="load, every 6s"></ol>
+  </section>
+</main>
+<div id="toasts"></div>
+<script src="/vendor/jquery/jquery.min.js"></script>
+<script src="/vendor/lodash/lodash.min.js"></script>
+<script src="/vendor/react/react.production.min.js"></script>
+<script src="/vendor/react-dom/react-dom.production.min.js"></script>
+<script src="/vendor/d3/d3.min.js"></script>
+<script src="/vendor/chart/chart.umd.js"></script>
+<script src="/vendor/gsap/gsap.min.js"></script>
+<script src="/vendor/anime/anime.min.js"></script>
+<script src="/vendor/tf/tf.min.js"></script>
+<script src="/vendor/htmx/htmx.min.js"></script>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/app.js"></script>
+<script type="module" src="/js/globe.js"></script>
+</body></html>
